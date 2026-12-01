@@ -20,13 +20,24 @@ enum Category {
   Drink
 }
 
+enum OrderStatus {
+  PENDING
+  VALIDATED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
 model User {
   id       String @id @default(cuid())
   username String @unique
   password String
   role     Role
+  isActive Boolean @default(true)
 
-  orders Order[]
+  orders   Order[]
+  messages Message[]
 
   @@map("users")
 }
@@ -46,13 +57,18 @@ model Product {
 model Order {
   id         String      @id @default(cuid())
   waiterId   String
+  clientOrderId String?
   table      Int
   totalPrice Decimal     @db.Decimal(10, 2)
+  status     OrderStatus @default(PENDING)
+  comment    String?
   createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   waiter User        @relation(fields: [waiterId], references: [id])
   items  OrderItem[]
 
+  @@unique([waiterId, clientOrderId])
   @@map("orders")
 }
 
@@ -67,4 +83,29 @@ model OrderItem {
   product Product @relation(fields: [productId], references: [id])
 
   @@map("order_items")
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  clientMessageId String
+  channelId       String
+  content         String
+  authorId        String
+  createdAt       DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([authorId, clientMessageId])
+  @@index([channelId, createdAt])
+  @@map("messages")
+}
+
+model RealtimeEvent {
+  id        Int      @id @default(autoincrement())
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("realtime_events")
 }

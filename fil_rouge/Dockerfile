@@ -2,18 +2,19 @@ FROM node:24
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY shared/package*.json ./shared/
+COPY shared/ ./shared/
+RUN cd shared && npm ci && npm run build
 
-RUN npm install
+COPY fil_rouge/package*.json ./fil_rouge/
+RUN cd fil_rouge && npm ci
 
-COPY . .
+COPY fil_rouge/ ./fil_rouge/
+WORKDIR /app/fil_rouge
 
-ENV DATABASE_URL="postgresql://postgres:password@postgres:5432/restaurant?schema=public"
-
-RUN npx prisma generate
-
+RUN DATABASE_URL=postgresql://postgres:password@localhost:5432/restaurant npx prisma generate
 RUN npm run build
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start:prod"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run start:prod"]

@@ -84,6 +84,18 @@ fil-rouge-front/*.log
 # GENERAL
 # =========================
 
+.env
+.env.*
+!.env.example
+
+**/node_modules/
+**/dist/
+**/build/
+**/.nuxt/
+**/.output/
+**/.nitro/
+**/.cache/
+
 *.pid
 *.pid.lock
 *.seed

@@ -1,10 +1,10 @@
 import * as z from "zod";
-import { Category } from "../category.schema";
+import { Category } from "../category.schema.js";
 
 export const CreateProduct = z.object({
-  name: z.string().min(1),
-  description: z.string(),
-  price: z.number().positive(),
+  name: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500),
+  price: z.number().finite().positive(),
   category: Category,
 });
 
