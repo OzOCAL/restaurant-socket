@@ -685,3 +685,72 @@ Les 6 heures restantes du module de 15 heures pourront être consacrées à :
 - l’observabilité et les performances ;
 - la finalisation du dossier ;
 - la préparation de la soutenance.
+
+---
+
+## Démarrer l’application du projet fil rouge
+
+Le dépôt contient une première application utilisable pour mettre en pratique le
+tableau de commandes et le chat. Le backend NestJS utilise PostgreSQL, Prisma,
+les schémas Zod du package `shared` et Socket.IO. Le frontend Nuxt est servi sur
+le port `3001` et l’API sur le port `3000`.
+
+### Lancement avec Docker Compose
+
+1. Copier `.env.example` vers `.env`.
+2. Remplacer les valeurs d’exemple, en particulier `JWT_SECRET` par une valeur
+   aléatoire d’au moins 32 caractères et le mot de passe du responsable par un
+   mot de passe d’au moins 12 caractères.
+3. Lancer `docker compose up --build`.
+4. Ouvrir `http://localhost:3001`.
+
+Les migrations Prisma sont appliquées au démarrage du conteneur backend. Si la
+base est vide et que `BOOTSTRAP_MANAGER_USERNAME` et
+`BOOTSTRAP_MANAGER_PASSWORD` sont définis, le backend crée le premier compte
+responsable. Une fois connecté avec ce compte, le responsable dispose de pages
+distinctes « Carte & cuisine » et « Équipe ». La première permet de créer,
+modifier et supprimer les plats et boissons. La seconde liste les membres et
+leurs rôles, permet de créer et modifier les comptes, de désactiver/rétablir
+leur accès ou de les supprimer. Un compte avec un historique de commandes ou de
+messages ne peut pas être supprimé : il faut désactiver son accès. Au moins un
+responsable actif doit toujours être conservé. Le mot de passe doit contenir au
+moins 12 caractères. Ne pas conserver les valeurs d’exemple en production et
+ne jamais versionner le fichier `.env`.
+
+Pour un lancement local du backend hors Docker, démarrer PostgreSQL puis copier
+`fil_rouge/example.env` vers `fil_rouge/.env` et adapter `DATABASE_URL` ainsi que
+`JWT_SECRET`. Le fichier `.env` à la racine sert à Docker Compose.
+
+### Fonctionnalités présentes
+
+- connexion par identifiant et mot de passe bcrypt, avec jeton JWT ;
+- rôles `Manager`, `Cook` et `Waiter`, contrôlés côté serveur ;
+- gestion des produits par le responsable depuis la page « Carte & cuisine » ;
+- gestion des utilisateurs et de leur accès par le responsable depuis la page
+  « Équipe » ;
+- création de commandes par le service et le responsable ;
+- transitions contrôlées `PENDING` → `VALIDATED` → `PREPARING` → `READY` →
+  `SERVED`, avec annulation autorisée depuis `PENDING` ou `VALIDATED` ;
+- déduplication des créations grâce au `clientOrderId` généré côté client ;
+- filtrage des commandes : le service voit ses commandes, la cuisine et le
+  responsable voient celles du restaurant ;
+- diffusion Socket.IO des commandes vers la cuisine et le serveur concerné ;
+- chat général et discussion associée à une commande, avec messages persistés,
+  validation Zod, accusés de réception et limitation de fréquence ;
+- flux SSE authentifié sur `GET /events` et long polling sur
+  `GET /orders/updates?after=<eventId>` pour comparer les mécanismes étudiés.
+
+Les événements Socket.IO publiés par le serveur sont notamment
+`order:created`, `order:status-updated` et `chat:message:created`. Les clients
+envoient `chat:message:create` avec un `clientMessageId` stable ; le serveur
+valide le message, vérifie l’accès au canal, le persiste, puis le diffuse.
+
+### Vérifications locales
+
+Depuis les dossiers concernés :
+
+```sh
+cd shared && npm run build
+cd ../fil_rouge && DATABASE_URL=postgresql://postgres:password@localhost:5432/restaurant npm run db:generate && npm test && npm run build
+cd ../fil-rouge-front && npm run build
+```
